@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="hr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PC Cjenik+ | Pretraživač cijena PC komponenti u više država</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230ea5e9'/%3E%3Cpath d='M9 9h14v14H9z' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3Cpath d='M13 13h6v6h-6z' fill='%23fff'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="4" y="4" width="16" height="16" rx="3"></rect>
+            <rect x="9" y="9" width="6" height="6"></rect>
+            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>PC Cjenik<span class="accent">+</span></h1>
+          <p class="subtitle">Multi-country pretraživač cijena, kompatibilnost &amp; kalkulator uvoza</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="fxStatusBtn" class="pill-btn" title="Osvježi tečajeve valuta">
+          <span class="dot dot-emerald"></span>
+          <span id="fxStatusLabel">Tečajevi: učitavanje...</span>
+        </button>
+
+        <button id="apiStatusBtn" class="pill-btn" title="Konfiguracija live API pretrage">
+          <span id="apiStatusDot" class="dot dot-amber"></span>
+          <span id="apiStatusLabel">Referentni način</span>
+        </button>
+
+        <select id="displayCurrencySelect" class="select-compact" title="Valuta prikaza">
+          <option value="EUR">EUR (€)</option>
+          <option value="USD">USD ($)</option>
+          <option value="GBP">GBP (£)</option>
+          <option value="BAM">BAM (KM)</option>
+          <option value="RSD">RSD</option>
+          <option value="PLN">PLN (zł)</option>
+          <option value="CZK">CZK (Kč)</option>
+          <option value="HUF">HUF (Ft)</option>
+          <option value="CHF">CHF</option>
+        </select>
+
+        <button id="exportBtn" class="btn btn-secondary btn-sm">Izvoz / Dijeli</button>
+        <button id="settingsBtn" class="btn btn-secondary btn-sm" title="Postavke">⚙ Postavke</button>
+        <button id="themeToggleBtn" class="btn btn-icon" title="Promijeni temu" aria-label="Promijeni temu">☀</button>
+      </div>
+    </header>
+
+    <!-- Data transparency notice -->
+    <div id="transparencyBanner" class="notice-banner">
+      <div class="notice-content">
+        <span class="badge badge-info" id="modeBadge">Referentne procjene</span>
+        <span id="modeNoticeText">
+          Cijene u katalogu su referentne tržišne procjene s realnim tečajevima valuta i izravnim linkovima na 35+ trgovina u 11 država. Kliknite na bilo koju komponentu za otvaranje trgovina ili unesite stvarno pronađenu cijenu. U Postavkama možete dodati SerpAPI / Google CSE ključ za <strong>API uživo</strong> pretragu.
+        </span>
+      </div>
+      <button id="dismissBannerBtn" class="btn-ghost-xs" aria-label="Sakrij obavijest">✕</button>
+    </div>
+
+    <!-- KPI Summary Cards -->
+    <section class="kpi-grid" aria-label="Sažetak cijena">
+      <div class="kpi-card kpi-primary">
+        <div class="kpi-label">Najjeftinije ukupno (Split Buy)</div>
+        <div class="kpi-value" id="kpiSplitTotal">—</div>
+        <div class="kpi-meta" id="kpiSplitMeta">Dijelovi + dostava + porezi</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Najbolja jedna država</div>
+        <div class="kpi-value" id="kpiBestCountry">—</div>
+        <div class="kpi-meta" id="kpiBestCountryMeta">Sve komponente iz 1 države</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Najbolja jedna trgovina</div>
+        <div class="kpi-value" id="kpiBestStore">—</div>
+        <div class="kpi-meta" id="kpiBestStoreMeta">Jedna pošiljka / jamstvo</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Ušteda vs. lokalno &amp; status</div>
+        <div class="kpi-value" id="kpiSavings">—</div>
+        <div class="kpi-meta" id="kpiCompatMeta">Kompatibilnost &amp; napajanje</div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="builder" role="tab" aria-selected="true">
+        Konfiguracija &amp; Cijene <span class="tab-count" id="tabItemCount">0</span>
+      </button>
+      <button class="tab" data-tab="compare" role="tab" aria-selected="false">
+        Usporedba država i trgovina
+      </button>
+      <button class="tab" data-tab="compat" role="tab" aria-selected="false">
+        Kompatibilnost &amp; Struja <span class="tab-badge" id="tabCompatBadge">OK</span>
+      </button>
+      <button class="tab" data-tab="saved" role="tab" aria-selected="false">
+        Spremljeno &amp; Povijest <span class="tab-count" id="tabSavedCount">0</span>
+      </button>
+      <button class="tab" data-tab="stores" role="tab" aria-selected="false">
+        Imenik trgovina (35+)
+      </button>
+    </nav>
+
+    <!-- TAB 1: Builder & Prices -->
+    <main id="tab-builder" class="tab-panel active">
+      <div class="builder-layout">
+        <!-- Left Sidebar: Controls -->
+        <aside class="sidebar">
+          <div class="card">
+            <div class="card-header">
+              <h2>Dodaj komponentu</h2>
+              <button id="openBulkModalBtn" class="btn-link">Zalijepi listu</button>
+            </div>
+            <form id="addComponentForm" class="stack-sm">
+              <div>
+                <label class="field-label" for="compCategory">Kategorija</label>
+                <select id="compCategory" class="input"></select>
+              </div>
+              <div class="autocomplete-wrap">
+                <label class="field-label" for="compName">Naziv komponente</label>
+                <input
+                  id="compName"
+                  class="input"
+                  type="text"
+                  placeholder="npr. Ryzen 7 7800X3D ili RTX 4070 Super..."
+                  autocomplete="off"
+                />
+                <div id="autocompleteList" class="autocomplete-list hidden"></div>
+              </div>
+              <div class="row-2">
+                <div>
+                  <label class="field-label" for="compQty">Količina</label>
+                  <input id="compQty" class="input" type="number" min="1" max="20" value="1" />
+                </div>
+                <div>
+                  <label class="field-label" for="compTarget">Ciljana cijena (€)</label>
+                  <input id="compTarget" class="input" type="number" min="0" step="1" placeholder="Opcionalno" />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary w-full">+ Dodaj u konfiguraciju</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Brzi predlošci</h2>
+            </div>
+            <div id="presetList" class="preset-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Države i troškovi uvoza</h2>
+              <div class="quick-links">
+                <button id="selectEuBtn" class="btn-link" type="button">EU</button>
+                <button id="selectAllCountriesBtn" class="btn-link" type="button">Sve</button>
+              </div>
+            </div>
+            <div class="stack-sm">
+              <div>
+                <label class="field-label" for="destCountrySelect">Moja država (dostava/PDV)</label>
+                <select id="destCountrySelect" class="input"></select>
+              </div>
+              <div id="countryChips" class="chip-grid"></div>
+              <label class="checkbox-row">
+                <input id="vatToggle" type="checkbox" checked />
+                <span>Uključi procjenu razlike PDV-a / uvoznog PDV-a i naknada</span>
+              </label>
+              <label class="checkbox-row">
+                <input id="consolidateToggle" type="checkbox" checked />
+                <span>Konsolidiraj dostavu po trgovini i državi</span>
+              </label>
+              <label class="checkbox-row">
+                <input id="liveApiToggle" type="checkbox" />
+                <span>Koristi API uživo (ako je ključ unesen)</span>
+              </label>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Main content: Components & offers -->
+        <section class="main-col">
+          <div class="toolbar card">
+            <div class="toolbar-left">
+              <input
+                id="activeBuildName"
+                class="build-title-input"
+                type="text"
+                value="Moja nova konfiguracija"
+                aria-label="Naziv konfiguracije"
+              />
+              <span id="lastSearchedLabel" class="muted small"></span>
+            </div>
+            <div class="toolbar-right">
+              <button id="refreshSearchBtn" class="btn btn-primary btn-sm">↻ Pretraži cijene</button>
+              <button id="saveSnapshotBtn" class="btn btn-secondary btn-sm" title="Spremi trenutnu cijenu u povijest praćenja">📈 Prati cijenu</button>
+              <button id="saveBuildBtn" class="btn btn-secondary btn-sm">💾 Spremi</button>
+              <button id="clearBuildBtn" class="btn btn-danger-ghost btn-sm" title="Isprazni listu">Očisti</button>
+            </div>
+          </div>
+
+          <div id="targetAlertsBox" class="alert-box hidden"></div>
+
+          <div class="card table-card">
+            <div id="componentsContainer"></div>
+          </div>
+
+          <!-- Split Buy Shipments Summary -->
+          <div id="shipmentsCard" class="card hidden">
+            <div class="card-header">
+              <h2>Plan kupnje (Najjeftinije po komponenti — grupirane pošiljke)</h2>
+              <span id="shipmentsSummaryBadge" class="badge badge-success"></span>
+            </div>
+            <div id="shipmentsContainer" class="shipments-grid"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- TAB 2: Compare Countries & Stores -->
+    <section id="tab-compare" class="tab-panel">
+      <div class="compare-grid">
+        <div class="card">
+          <div class="card-header">
+            <h2>Ukupna cijena po državi (dijelovi + dostava + porezi)</h2>
+            <span class="muted small">Sortirano od najjeftinije</span>
+          </div>
+          <div id="countryChartContainer" class="chart-wrap"></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h2>Raspodjela budžeta po kategoriji</h2>
+            <span id="donutTotalLabel" class="muted small"></span>
+          </div>
+          <div id="categoryChartContainer" class="donut-wrap"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Detaljna usporedba država</h2>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Država</th>
+                <th>Status</th>
+                <th>Dijelovi</th>
+                <th>Dostava</th>
+                <th>PDV / Uvoz</th>
+                <th>Ukupno</th>
+                <th>Razlika vs. najjeftinije</th>
+                <th>Rok dostave</th>
+              </tr>
+            </thead>
+            <tbody id="countryCompareBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Najbolje pojedinačne trgovine (sve komponente na jednom mjestu)</h2>
+          <span class="muted small">Idealno za jednu pošiljku i jednostavnije jamstvo</span>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Trgovina</th>
+                <th>Država</th>
+                <th>Pouzdanost</th>
+                <th>Dijelovi</th>
+                <th>Dostava</th>
+                <th>PDV / Uvoz</th>
+                <th>Ukupno</th>
+              </tr>
+            </thead>
+            <tbody id="storeCompareBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Compatibility & Power -->
+    <section id="tab-compat" class="tab-panel">
+      <div class="compare-grid">
+        <div class="card">
+          <div class="card-header">
+            <h2>Provjera kompatibilnosti</h2>
+            <span id="compatOverallBadge" class="badge"></span>
+          </div>
+          <div id="compatIssuesList" class="issues-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Potrošnja energije &amp; trošak struje</h2>
+          </div>
+          <div id="powerSummary" class="power-summary"></div>
+          <div class="row-2 mt-md">
+            <div>
+              <label class="field-label" for="elecPriceInput">Cijena struje (€/kWh)</label>
+              <input id="elecPriceInput" class="input" type="number" min="0" max="5" step="0.01" value="0.17" />
+            </div>
+            <div>
+              <label class="field-label" for="hoursPerDayInput">Korištenje dnevno (h)</label>
+              <input id="hoursPerDayInput" class="input" type="number" min="0.5" max="24" step="0.5" value="5" />
+            </div>
+          </div>
+          <button id="recalcPowerBtn" class="btn btn-secondary btn-sm mt-sm">Preračunaj potrošnju</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: Saved Builds & History -->
+    <section id="tab-saved" class="tab-panel">
+      <div class="compare-grid">
+        <div class="card">
+          <div class="card-header">
+            <h2>Spremljene konfiguracije</h2>
+            <button id="saveBuildBtn2" class="btn btn-primary btn-sm">+ Spremi aktivnu</button>
+          </div>
+          <div id="savedBuildsList" class="saved-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Povijest praćenih cijena</h2>
+            <button id="saveSnapshotBtn2" class="btn btn-secondary btn-sm">+ Zabilježi sada</button>
+          </div>
+          <div id="historyChartContainer" class="chart-wrap-sm"></div>
+          <div id="historyList" class="history-list"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Usporedi dvije konfiguracije (A vs B)</h2>
+        </div>
+        <div class="row-2">
+          <select id="compareBuildA" class="input"></select>
+          <select id="compareBuildB" class="input"></select>
+        </div>
+        <div id="buildDiffContainer" class="mt-md"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: Store Directory -->
+    <section id="tab-stores" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Imenik trgovina i brza pretraga</h2>
+          <div class="toolbar-right">
+            <select id="directoryCompSelect" class="select-compact"></select>
+            <select id="directoryCountryFilter" class="select-compact">
+              <option value="ALL">Sve države</option>
+            </select>
+          </div>
+        </div>
+        <div id="storeDirectoryGrid" class="store-grid"></div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>PC Cjenik+ • Otvoreni tečajevi putem Frankfurter API (ECB) • Sve spremljene konfiguracije i ručne cijene pohranjuju se lokalno u <code>data/store.json</code>.</span>
+    </footer>
+  </div>
+
+  <!-- MODAL: Bulk Paste -->
+  <div id="bulkModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="bulkModalTitle">
+    <div class="modal-backdrop" data-close="bulkModal"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="bulkModalTitle">Zalijepi cijelu listu komponenti</h3>
+        <button class="btn-ghost-xs" data-close="bulkModal">✕</button>
+      </div>
+      <p class="muted small">
+        Upišite ili zalijepite po jednu komponentu u svaki red (podržava količine poput <code>2x</code>, nazive s foruma i oznake poput <code>CPU:</code>).
+      </p>
+      <textarea
+        id="bulkTextarea"
+        class="input textarea"
+        rows="9"
+        placeholder="CPU: Ryzen 7 7800X3D&#10;Thermalright Phantom Spirit 120 SE&#10;MSI MAG B650 Tomahawk WiFi&#10;G.Skill Flare X5 32GB DDR5-6000&#10;RTX 4070 Super&#10;2x Lexar NM790 2TB&#10;Corsair RM750e&#10;Corsair 4000D Airflow"
+      ></textarea>
+      <div id="bulkPreview" class="bulk-preview hidden"></div>
+      <div class="modal-footer">
+        <button id="bulkPreviewBtn" class="btn btn-secondary">Pregledaj prepoznavanje</button>
+        <div class="toolbar-right">
+          <button id="bulkAppendBtn" class="btn btn-secondary">Dodaj na postojeću</button>
+          <button id="bulkReplaceBtn" class="btn btn-primary">Zamijeni listu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Custom Price Override -->
+  <div id="priceModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="priceModalTitle">
+    <div class="modal-backdrop" data-close="priceModal"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="priceModalTitle">Upiši pronađenu cijenu</h3>
+        <button class="btn-ghost-xs" data-close="priceModal">✕</button>
+      </div>
+      <form id="customPriceForm" class="stack-sm">
+        <input id="cpKey" type="hidden" />
+        <div>
+          <label class="field-label">Komponenta</label>
+          <div id="cpItemName" class="strong-text"></div>
+        </div>
+        <div class="row-2">
+          <div>
+            <label class="field-label" for="cpPrice">Cijena (po komadu)</label>
+            <input id="cpPrice" class="input" type="number" step="0.01" min="0.01" required />
+          </div>
+          <div>
+            <label class="field-label" for="cpCurrency">Valuta</label>
+            <select id="cpCurrency" class="input">
+              <option value="EUR">EUR (€)</option>
+              <option value="USD">USD ($)</option>
+              <option value="GBP">GBP (£)</option>
+              <option value="PLN">PLN (zł)</option>
+              <option value="CZK">CZK (Kč)</option>
+              <option value="HUF">HUF (Ft)</option>
+              <option value="BAM">BAM (KM)</option>
+              <option value="RSD">RSD</option>
+              <option value="CHF">CHF</option>
+            </select>
+          </div>
+        </div>
+        <div class="row-2">
+          <div>
+            <label class="field-label" for="cpCountry">Država trgovine</label>
+            <select id="cpCountry" class="input"></select>
+          </div>
+          <div>
+            <label class="field-label" for="cpShipping">Dostava (€, opcionalno)</label>
+            <input id="cpShipping" class="input" type="number" step="0.01" min="0" placeholder="Auto procjena" />
+          </div>
+        </div>
+        <div>
+          <label class="field-label" for="cpStore">Naziv trgovine</label>
+          <input id="cpStore" class="input" type="text" placeholder="npr. Mindfactory, Futura IT, Amazon.de..." />
+        </div>
+        <div>
+          <label class="field-label" for="cpUrl">Link na ponudu (opcionalno)</label>
+          <input id="cpUrl" class="input" type="url" placeholder="https://..." />
+        </div>
+        <div class="modal-footer">
+          <button id="cpDeleteBtn" type="button" class="btn btn-danger-ghost hidden">Ukloni moj unos</button>
+          <div class="toolbar-right">
+            <button type="button" class="btn btn-secondary" data-close="priceModal">Odustani</button>
+            <button type="submit" class="btn btn-primary">Spremi cijenu</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Settings -->
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-backdrop" data-close="settingsModal"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="settingsModalTitle">Postavke i Live Pretraga</h3>
+        <button class="btn-ghost-xs" data-close="settingsModal">✕</button>
+      </div>
+      <form id="settingsForm" class="stack-sm">
+        <div class="info-callout">
+          Aplikacija radi odmah i bez API ključeva. Ako želite <strong>stvarnu automatsku Google Shopping / web pretragu cijena</strong> po državama, unesite vlastiti ključ ispod (sprema se lokalno u <code>data/settings.json</code>, nikad se ne šalje trećim stranama osim odabranom API-ju).
+        </div>
+        <div>
+          <label class="field-label" for="setSerpKey">SerpAPI ključ (Google Shopping)</label>
+          <input id="setSerpKey" class="input" type="password" placeholder="Ostavite prazno za zadržavanje postojećeg" />
+          <div id="setSerpStatus" class="muted tiny"></div>
+        </div>
+        <div class="row-2">
+          <div>
+            <label class="field-label" for="setCseKey">Google CSE API ključ</label>
+            <input id="setCseKey" class="input" type="password" placeholder="Opcionalno" />
+          </div>
+          <div>
+            <label class="field-label" for="setCseCx">Google CSE Engine ID (CX)</label>
+            <input id="setCseCx" class="input" type="text" placeholder="Opcionalno" />
+          </div>
+        </div>
+        <div class="row-2">
+          <div>
+            <label class="field-label" for="setElec">Zadana cijena struje (€/kWh)</label>
+            <input id="setElec" class="input" type="number" step="0.01" min="0" max="5" />
+          </div>
+          <div>
+            <label class="field-label" for="setHours">Sati rada dnevno</label>
+            <input id="setHours" class="input" type="number" step="0.5" min="0.5" max="24" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="settingsModal">Zatvori</button>
+          <button type="submit" class="btn btn-primary">Spremi postavke</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Export & Share -->
+  <div id="exportModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+    <div class="modal-backdrop" data-close="exportModal"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="exportModalTitle">Izvoz i dijeljenje konfiguracije</h3>
+        <button class="btn-ghost-xs" data-close="exportModal">✕</button>
+      </div>
+      <div class="export-actions-grid">
+        <button id="expCsvBtn" class="export-tile">
+          <strong>📊 Izvezi CSV (Excel)</strong>
+          <span>Tablica s cijenama, trgovinama i linkovima</span>
+        </button>
+        <button id="expJsonBtn" class="export-tile">
+          <strong>📦 Izvezi JSON</strong>
+          <span>Backup konfiguracije za kasniji uvoz</span>
+        </button>
+        <button id="expMdBtn" class="export-tile">
+          <strong>📋 Kopiraj Markdown</strong>
+          <span>Formatirano za Discord, Reddit, Bug.hr</span>
+        </button>
+        <button id="expShareBtn" class="export-tile">
+          <strong>🔗 Kopiraj link za dijeljenje</strong>
+          <span>Konfiguracija ugrađena izravno u URL</span>
+        </button>
+        <button id="expPrintBtn" class="export-tile">
+          <strong>🖨 Ispiši / Spremi PDF</strong>
+          <span>Čist izgled za ispis ili ponudu</span>
+        </button>
+        <label class="export-tile file-tile">
+          <strong>📂 Uvezi JSON datoteku</strong>
+          <span>Učitaj ranije izvezenu listu</span>
+          <input id="importJsonInput" type="file" accept=".json" hidden />
+        </label>
+      </div>
+      <div id="exportPreviewWrap" class="hidden mt-md">
+        <label class="field-label">Kopirani tekst</label>
+        <textarea id="exportPreviewText" class="input textarea" rows="6" readonly></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notifications -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "pc-komponente-pretrazivac",
+  "version": "1.0.0",
+  "description": "Web aplikacija za pretragu i usporedbu cijena PC komponenti u više država i trgovina, s provjerom kompatibilnosti, konverzijom valuta, procjenom dostave/carine i praćenjem cijena.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test tests/run-tests.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "MIT"
+}
